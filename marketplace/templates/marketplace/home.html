@@ -1,0 +1,35 @@
+{% extends 'marketplace/base.html' %}
+{% block content %}
+
+<form method="get">
+    <input type="text" name="q" placeholder="Search products">
+
+    <select name="category">
+        <option value="">
+            Category
+        </option>
+
+        {% for category in categories %}
+            <option value="{{ category.id }}">
+                {{ category.name }}
+            </option>
+        {% endfor %}
+    </select>
+
+    <button type="submit">Search</button>
+</form>
+
+<div class="product">
+    {% for product in products %}
+        <div class="card">
+            <img src="{{ products.image.url }}" alt="">
+
+            <h3>{{ products.title }}</h3>
+            <p>{{ products.price }} $</p>
+            <p>{{ products.city }}</p>
+            <a href="/product/{{ products.id }}">Details</a>
+        </div>
+    {% endfor %}
+</div>
+
+{% endblock %}
