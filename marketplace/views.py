@@ -70,3 +70,138 @@ def home(request):
             "categories": categories
         }
     )
+
+def product_detail(request, pk):
+    product = get_object_or_404(
+        Product,
+        pk=pk
+    )
+
+    comments = product.comment_set.all()
+
+    if request.method == "POST":
+        if request.user.is_authenticated:
+
+            form = CommentForm(request.POST)
+
+            if form.is_valid():
+                comment = form.save(commit=False)
+
+                comment.user = request.user
+
+                comment.product = product
+
+                comment.save()
+
+                return redirect(
+                    'product_detail',
+                    pk=pk
+                )
+
+    else:
+        form = CommentForm()
+
+    return render(
+        request,
+        'marketplace/product_detail.html',
+        {
+            "product": product,
+            "comments": comments,
+            "form": form
+        }
+    )
+
+@login_required
+def create_products(request):
+    if request.method == "POST":
+
+        form = ProductForm(
+            request.POST,
+            request.FILES
+        )
+
+        if form.is_valid():
+            product = form.save(commit=False)
+
+            product.owner = request.user
+
+            product.save()
+
+            return redirect('home')
+
+    else:
+        form = ProductForm()
+
+    return render(
+        request,
+        'marketplace/create_product.html',
+        {
+            "form": form
+        }
+    )
+
+@login_required
+def like_product(request, pk):
+    product = get_object_or_404(
+        Product,
+        pk=pk
+    )
+
+    if request.user in product.likes.all():
+        product.likes.remove(request.user)
+
+    else:
+        product.likes.add(request.user)
+
+    return redirect(
+        'product_detail',
+        pk=pk
+    )
+
+def register_view(request):
+    if request.method == "POST":
+        form = RegisterForm(request.POST)
+
+        if form.is_valid():
+            user = form.save()
+
+            login(request, user)
+
+            return redirect('home')
+
+    else:
+        form = RegisterForm()
+
+    return render(
+        request,
+        'marketplace/register.html',
+        {
+            'form': form
+        }
+    )
+
+def login_view(request):
+    if request.method == "POST":
+        form = AuthenticationForm(request, data=request.POST)
+
+        if form.is_valid():
+            user = form.get_user()
+
+            login(request, user)
+
+            return redirect('home')
+
+    else:
+        form = AuthenticationForm()
+
+    return render(
+        request,
+        'marketplace/login.html',
+        {
+            'form': form
+        }
+    )
+
+def logout_view(request):
+    logout(request)
+    return redirect('home')

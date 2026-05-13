@@ -4,6 +4,12 @@
 <form method="get">
     <input type="text" name="q" placeholder="Search products">
 
+    <select name="sort">
+        <option value="">Sort</option>
+        <option value="price_asc">Price ASC</option>
+        <option value="price_desc">Price DESC</option>
+    </select>
+
     <select name="category">
         <option value="">
             Category
@@ -19,15 +25,15 @@
     <button type="submit">Search</button>
 </form>
 
-<div class="product">
+<div class="products">
     {% for product in products %}
         <div class="card">
-            <img src="{{ products.image.url }}" alt="">
+            <img src="{{ product.image.url }}" alt="">
 
-            <h3>{{ products.title }}</h3>
-            <p>{{ products.price }} $</p>
-            <p>{{ products.city }}</p>
-            <a href="/product/{{ products.id }}">Details</a>
+            <h3>{{ product.title }}</h3>
+            <p>{{ product.price }} $</p>
+            <p>{{ product.city }}</p>
+            <a href="/product/{{ product.id }}">Details</a>
         </div>
     {% endfor %}
 </div>
