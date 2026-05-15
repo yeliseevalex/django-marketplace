@@ -10,6 +10,12 @@
         <option value="price_desc">Price DESC</option>
     </select>
 
+    <select name="currency">
+        <option value="USD">USD</option>
+        <option value="EUR">EUR</option>
+        <option value="UAH">UAH</option>
+    </select>
+
     <select name="category">
         <option value="">
             Category
@@ -31,7 +37,7 @@
             <img src="{{ product.image.url }}" alt="">
 
             <h3>{{ product.title }}</h3>
-            <p>{{ product.price }} $</p>
+            <p>{{ product.converted_price }} {{ currency }}</p>
             <p>{{ product.city }}</p>
             <a href="/product/{{ product.id }}">Details</a>
         </div>

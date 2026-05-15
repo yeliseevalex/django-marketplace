@@ -1,0 +1,40 @@
+{% extends 'marketplace/base.html' %}
+{% block content %}
+
+<h1>User Profile</h1>
+<a href="/profile/edit/">Edit Profile</a>
+
+<div class="profile-info">
+    {% if profile.avatar %}
+    <img src="{{ profile.avatar.url }}" alt="" width="200" class="profile-avatar">
+    {% endif %}
+
+    <h2>{{ request.user.username }}</h2>
+
+    <p>{{ profile.bio }}</p>
+</div>
+
+<hr>
+
+<h3>Stats</h3>
+
+<p>Likes: {{ total_likes }}</p>
+
+<p>Date registration: {{ request.user.date_joined }}</p>
+
+<hr>
+
+<h2>My Products</h2>
+<div class="products">
+    {% for product in products %}
+    <div class="card">
+            <img src="{{ product.image.url }}" alt="">
+
+            <h3>{{ product.title }}</h3>
+            <p>{{ product.price }} $</p>
+            <a href="/product/{{ product.id }}">Details</a>
+    </div>
+    {% endfor %}
+</div>
+
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends 'marketplace/base.html' %}
+{% block content %}
+
+<h1>Chat</h1>
+
+<div class="chat">
+  {% for message in messages %}
+    <div class="message">
+      <b>{{ message.sender.username }}</b>: {{ message.text }}
+    </div>
+  {% endfor %}
+</div>
+
+<form method="post">
+  {% csrf_token %}
+
+  <input type="text" name="text" placeholder="Message">
+
+  <button type="submit">Send</button>
+</form>
+
+{% endblock %}

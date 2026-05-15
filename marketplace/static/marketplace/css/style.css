@@ -37,3 +37,10 @@ header a {
     width: 100%;
     object-fit: cover;
 }
+
+.profile-avatar{
+    width: 200px;
+    height: 200px;
+    object-fit: cover;
+    border-radius: 50%;
+}

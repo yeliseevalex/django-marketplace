@@ -5,7 +5,8 @@ from django.contrib.auth.forms import UserCreationForm
 
 from .models import (
     Product,
-    Comment
+    Comment,
+    Profile
 )
 
 class RegisterForm(UserCreationForm):
@@ -37,3 +38,11 @@ class CommentForm(forms.ModelForm):
         model = Comment
 
         fields = ['text']
+
+class ProfileForm(forms.ModelForm):
+    class Meta:
+        model = Profile
+        fields = [
+            'avatar',
+            'bio'
+        ]

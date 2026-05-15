@@ -130,3 +130,9 @@ STATICFILES_DIRS = [
 MEDIA_URL = '/media/'
 
 MEDIA_ROOT = BASE_DIR / 'media'
+
+CURRENCIES = {
+        'USD': 1,
+        'EUR': 0.92,
+        'UAH': 41.5
+    }

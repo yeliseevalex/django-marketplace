@@ -1,5 +1,12 @@
 from django.db import models
 from django.contrib.auth.models import User
+from django.db.models.signals import post_save
+from django.dispatch import receiver
+
+@receiver(post_save, sender=User)
+def create_user_profile(sender, instance, created, **kwargs):
+    if created:
+        Profile.objects.create(user=instance)
 
 class Category(models.Model):
     name = models.CharField(max_length=255)
@@ -76,3 +83,68 @@ class Comment(models.Model):
 
     def __str__(self):
         return f"{self.user} - {self.product}"
+
+
+class Profile(models.Model):
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE
+    )
+
+    avatar=models.ImageField(
+        upload_to='avatars/',
+        blank=True,
+        null=True
+    )
+
+    bio=models.TextField(
+        blank=True
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.user.username
+
+class Chat(models.Model):
+    product = models.ForeignKey(
+        Product,
+        on_delete=models.CASCADE
+    )
+
+    user1 = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='chat_user1'
+    )
+
+    user2 = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='chat_user2'
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"Chat {self.user1} - {self.user2} ({self.product})"
+
+class Message(models.Model):
+    chat = models.ForeignKey(
+        Chat,
+        on_delete=models.CASCADE
+    )
+
+    sender = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE
+    )
+
+    text = models.TextField()
+
+    is_read = models.BooleanField(default=False)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.sender}: {self.text[:20]}"
