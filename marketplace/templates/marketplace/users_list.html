@@ -1,0 +1,49 @@
+{% extends 'marketplace/base.html' %}
+{% block content %}
+
+<h1>Users (moderation)</h1>
+
+<table border="1" cellpadding="10">
+    <tr>
+        <th>Name</th>
+        <th>Email</th>
+        <th>Moderator</th>
+        <th>Status</th>
+        <th>Actions</th>
+    </tr>
+
+    {% for user in users %}
+        <tr>
+            <td>{{ user.username }}</td>
+            <td>{{ user.email }}</td>
+            <td>
+                {% if user.profile.is_moderator %}
+                   ⭐
+                {% else %}
+                    -
+                {% endif %}
+            </td>
+            <td>
+                {% if user.profile.is_banned %}
+                    🔴 Banned
+                {% else %}
+                    🟢 Active
+                {% endif %}
+            </td>
+
+            <td>
+                {% if not user.profile.is_moderator %}
+                    {% if user.profile.is_banned %}
+                        <a href="{% url 'unban_user' user.id %}">Unban</a>
+                    {% else %}
+                        <a href="{% url 'ban_user' user.id %}">Ban</a>
+                    {% endif %}
+                {% else %}
+                    🚫 Moderator
+                {% endif %}
+            </td>
+        </tr>
+    {% endfor %}
+</table>
+
+{% endblock %}

@@ -136,3 +136,5 @@ CURRENCIES = {
         'EUR': 0.92,
         'UAH': 41.5
     }
+
+MONO_API_KEY = "https://api.monobank.ua/bank/currency"

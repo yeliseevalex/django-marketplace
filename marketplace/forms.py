@@ -44,5 +44,13 @@ class ProfileForm(forms.ModelForm):
         model = Profile
         fields = [
             'avatar',
-            'bio'
+            'bio',
+            'preddered_currency'
         ]
+
+class PasswordResetRequestForm(forms.Form):
+    username = forms.CharField()
+
+class PasswordResetConfirmForm(forms.Form):
+    code = forms.CharField(max_length=6)
+    new_password = forms.CharField(widget=forms.PasswordInput)

@@ -14,6 +14,11 @@
     <p>{{ profile.bio }}</p>
 </div>
 
+{% if request.user.profile.is_moderator %}
+<hr>
+<a href="{% url 'users_list' %}">Moderation</a>
+{% endif %}
+
 <hr>
 
 <h3>Stats</h3>

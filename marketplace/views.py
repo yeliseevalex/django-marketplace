@@ -1,5 +1,6 @@
 from itertools import product
 
+from django.contrib.auth.models import User
 from django.shortcuts import (
     render,
     redirect,
@@ -20,22 +21,33 @@ from django.db.models import Q
 from django.template.defaultfilters import title
 from pyexpat.errors import messages
 from unicodedata import category
+import random
 
 from .models import (
     Product,
     Category,
     Chat,
-    Message
+    Message,
+    PasswordResetCode
 )
 
 from .forms import (
     RegisterForm,
     ProductForm,
     CommentForm,
-    ProfileForm
+    ProfileForm,
+    PasswordResetRequestForm,
+    PasswordResetConfirmForm
 )
 
 from .utils import convert_price
+
+def get_user_currency(request):
+    if request.user.is_authenticated:
+        return request.user.profile.preddered_currency
+
+    return 'USD'
+
 
 def home(request):
     products = Product.objects.all().order_by(
@@ -48,7 +60,7 @@ def home(request):
 
     sort = request.GET.get('sort')
 
-    currency = request.GET.get('currency', 'USD')
+    currency = get_user_currency(request)
 
     for product in products:
         product.converted_price = convert_price(product.price, currency)
@@ -117,7 +129,7 @@ def product_detail(request, pk):
     else:
         form = CommentForm()
 
-    currency = request.GET.get('currency', 'USD')
+    currency = get_user_currency(request)
 
     converted_price = convert_price(product.price, currency)
 
@@ -135,6 +147,9 @@ def product_detail(request, pk):
 
 @login_required
 def create_products(request):
+    if request.user.profile.is_banned:
+        return redirect('home')
+
     if request.method == "POST":
 
         form = ProductForm(
@@ -209,6 +224,16 @@ def login_view(request):
         if form.is_valid():
             user = form.get_user()
 
+            if user.profile.is_banned:
+                return render(
+                    request,
+                    'marketplace/banned.html',
+                    {
+                        "reason": user.profile.ban_reason
+                    }
+                )
+
+
             login(request, user)
 
             return redirect('home')
@@ -227,6 +252,49 @@ def login_view(request):
 def logout_view(request):
     logout(request)
     return redirect('home')
+
+def password_reset_request(request):
+    if request.method == "POST":
+        username = request.POST.get('username')
+
+        user = User.objects.filter(username=username).first()
+
+        if user:
+            code = str(random.randint(100000, 999999))
+
+            PasswordResetCode.objects.create(
+                user=user,
+                code=code
+            )
+
+            print(f"Reset code for {user.username}: {code}")
+
+        return redirect('password_reset_confirm')
+
+    return render(
+        request,
+        'marketplace/password_reset_request.html'
+    )
+
+def password_reset_confirm(request):
+    if request.method == "POST":
+        code = request.POST.get('code')
+        new_password = request.POST.get('new_password')
+
+        reset_obj = PasswordResetCode.objects.filter(
+            code=code
+        ).first()
+
+        if reset_obj:
+            user = reset_obj.user
+            user.set_password(new_password)
+            user.save()
+
+            return redirect('login')
+    return render(
+        request,
+        "marketplace/password_reset_confirm.html"
+    )
 
 @login_required
 def profile_view(request):
@@ -278,6 +346,9 @@ def edit_profile(request):
 
 @login_required
 def start_chat(request, product_id):
+    if request.user.profile.is_banned:
+        return redirect('home')
+
     product = get_object_or_404(Product, id=product_id)
 
     seller = product.owner
@@ -303,6 +374,9 @@ def start_chat(request, product_id):
 
 @login_required
 def chat_detail(request, chat_id):
+    if request.user.profile.is_banned:
+        return redirect('home')
+
     chat = get_object_or_404(Chat, id=chat_id)
     messages = Message.objects.filter(chat=chat).order_by('created_at')
 
@@ -330,3 +404,60 @@ def chat_detail(request, chat_id):
             'messages': messages
         }
     )
+
+@login_required
+def users_list(request):
+    if not request.user.profile.is_moderator:
+        return redirect('home')
+
+    users = User.objects.all().order_by('-date_joined')
+
+    return render(
+        request,
+        'marketplace/users_list.html',
+        {
+            "users": users
+        }
+    )
+
+@login_required
+def ban_user(request, user_id):
+    if not request.user.profile.is_moderator:
+        return redirect('home')
+
+    user = get_object_or_404(
+        User,
+        id=user_id
+    )
+
+    if user.profile.is_moderator:
+        return redirect('users_list')
+
+    if user == request.user:
+        return redirect('users_list')
+
+    user.profile.is_banned = True
+
+    user.profile.ban_reason = "Порушення правил"
+
+    user.profile.save()
+
+    return redirect('users_list')
+
+@login_required
+def unban_user(request, user_id):
+    if not request.user.profile.is_moderator:
+        return redirect('home')
+
+    user = get_object_or_404(
+        User,
+        id=user_id
+    )
+
+    user.profile.is_banned = False
+
+    user.profile.ban_reason = ""
+
+    user.profile.save()
+
+    return redirect('users_list')

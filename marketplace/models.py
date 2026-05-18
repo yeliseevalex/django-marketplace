@@ -2,6 +2,7 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.db.models.signals import post_save
 from django.dispatch import receiver
+import random
 
 @receiver(post_save, sender=User)
 def create_user_profile(sender, instance, created, **kwargs):
@@ -86,6 +87,12 @@ class Comment(models.Model):
 
 
 class Profile(models.Model):
+    CURRENCY_CHOICES = [
+        ("USD", "USD"),
+        ("EUR", "EUR"),
+        ("UAH", "UAH")
+    ]
+
     user = models.OneToOneField(
         User,
         on_delete=models.CASCADE
@@ -98,6 +105,25 @@ class Profile(models.Model):
     )
 
     bio=models.TextField(
+        blank=True
+    )
+
+    preddered_currency = models.CharField(
+        max_length=3,
+        choices=CURRENCY_CHOICES,
+        default='USD'
+    )
+
+
+    is_moderator = models.BooleanField(
+        default=False
+    )
+
+    is_banned = models.BooleanField(
+        default=False
+    )
+
+    ban_reason = models.TextField(
         blank=True
     )
 
@@ -148,3 +174,16 @@ class Message(models.Model):
 
     def __str__(self):
         return f"{self.sender}: {self.text[:20]}"
+
+class PasswordResetCode(models.Model):
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE
+    )
+
+    code = models.CharField(max_length=6)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.user.username} - {self.code}"
