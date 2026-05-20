@@ -1,6 +1,14 @@
 {% extends 'marketplace/base.html' %}
 {% block content %}
     <div><a href="/chat/start/{{ product.id }}">Start Chat</a></div>
+<!--    <div><a href="/buy/{{ product.id }}">Buy</a></div>-->
+    <div><a href="/add-to-cart/{{ product.id }}">Add to Cart</a></div>
+
+    {% if request.user == product.owner %}
+
+    <div><a href="/edit-product/{{ product.id }}">Edit Product</a></div>
+
+    {% endif %}
 
     <img src="{{ product.image.url }}" alt="" width="400">
 

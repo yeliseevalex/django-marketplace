@@ -1,4 +1,5 @@
 from itertools import product
+from statistics import quantiles
 
 from django.contrib.auth.models import User
 from django.shortcuts import (
@@ -28,7 +29,8 @@ from .models import (
     Category,
     Chat,
     Message,
-    PasswordResetCode
+    PasswordResetCode,
+    Order, CartItem, OrderItem
 )
 
 from .forms import (
@@ -41,6 +43,11 @@ from .forms import (
 )
 
 from .utils import convert_price
+
+from .payment import create_mono_payment
+import json
+from django.http import HttpResponse
+from django.views.decorators.csrf import csrf_exempt
 
 def get_user_currency(request):
     if request.user.is_authenticated:
@@ -172,6 +179,36 @@ def create_products(request):
     return render(
         request,
         'marketplace/create_product.html',
+        {
+            "form": form
+        }
+    )
+
+@login_required
+def edit_product(request, product_id):
+    product = get_object_or_404(
+        Product,
+        id=product_id,
+        owner=request.user
+    )
+
+    if request.method == "POST":
+        form = ProductForm(
+            request.POST,
+            request.FILES,
+            instance=product
+        )
+
+        if form.is_valid():
+            form.save()
+            return redirect('product_detail', pk=product.pk)
+
+    else:
+        form = ProductForm(instance=product)
+
+    return render(
+        request,
+        'marketplace/edit_product.html',
         {
             "form": form
         }
@@ -461,3 +498,216 @@ def unban_user(request, user_id):
     user.profile.save()
 
     return redirect('users_list')
+
+@login_required
+def buy_product(request, product_id):
+    product = get_object_or_404(
+        Product,
+        id=product_id
+    )
+
+    order = Order.objects.create(
+        user=request.user,
+        product=product,
+        amount=product.price
+    )
+
+    result = create_mono_payment(order)
+
+    order.mono_invoice_id = result.get("invoiceId")
+    order.save()
+
+    return redirect(result.get("pageUrl"))
+
+
+def payment_success(request, order_id):
+    order = get_object_or_404(Order, id=order_id)
+
+    return render(
+        request,
+        'marketplace/payment_success.html',
+        {
+            "order": order
+        }
+    )
+
+# @csrf_exempt
+# def mono_webhook(request):
+#     data = json.loads(request.body)
+#
+#     invoice_id = data.get('invoiceId')
+#
+#     status = data.get('status')
+#
+#     order = Order.objects.filter(
+#         mono_invoice_id=invoice_id
+#     ).first()
+#
+#     if order:
+#         if status == "success":
+#             order.status = "paid"
+#
+#         elif status == "failure":
+#             order.status = "failed"
+#
+#         order.save()
+#
+#     return HttpResponse("OK")
+
+@csrf_exempt
+def mono_webhook(request):
+    data = json.loads(request.body)
+
+    invoice_id = data.get('invoiceId')
+
+    status = data.get('status')
+
+    order = Order.objects.filter(
+        mono_invoice_id=invoice_id
+    ).first()
+
+    if not order:
+        return HttpResponse("NOT FOUND")
+
+    if status == "success":
+
+        order.status = "paid"
+        order.save()
+
+        for item in order.items.all():
+            product = item.product
+            product.stock -= item.quantity
+            if product.stock <= 0:
+                product.stock = 0
+            product.save()
+
+            CartItem.objects.filter(
+                product=product
+            ).delete()
+
+        order.user.cart.items.all().delete()
+
+    elif status == "failure":
+        order.status = "failed"
+        order.save()
+
+    return HttpResponse("OK")
+
+
+    return HttpResponse("OK")
+
+@login_required
+def add_to_cart(requests, product_id):
+    product = get_object_or_404(Product, id=product_id)
+
+    if product.stock <= 0:
+        return redirect('home')
+
+    cart = requests.user.cart
+
+    item = CartItem.objects.filter(
+        cart=cart,
+        product=product
+    ).first()
+
+    if item:
+        item.quantity += 1
+        item.save()
+
+    else:
+        CartItem.objects.create(
+            cart=cart,
+            product=product,
+        )
+
+    return redirect('cart')
+
+@login_required
+def cart_view(request):
+    cart = request.user.cart
+
+    items = cart.items.all()
+
+    total = 0
+
+    for item in items:
+        total += item.product.price * item.quantity
+
+    return render(
+        request,
+        "marketplace/cart.html",
+        {
+            "items": items,
+            "total": total,
+        }
+    )
+
+@login_required
+def checkout(request):
+    cart = request.user.cart
+
+    items = cart.items.all()
+
+    if not items:
+        return redirect('cart')
+
+    total = 0
+
+    for item in items:
+        if item.quantity > item.product.stock:
+            return redirect('cart')
+
+        total += item.product.price * item.quantity
+
+    order = Order.objects.create(
+        user=request.user,
+        total_price=total
+    )
+
+    for item in items:
+        OrderItem.objects.create(
+            order=order,
+            product=item.product,
+            seller=item.product.owner,
+            quantity=item.quantity,
+            price=item.product.price,
+        )
+
+    result = create_mono_payment(order)
+
+    order.mono_invoice_id = result.get("invoiceId")
+    order.save()
+
+    return redirect(result.get("pageUrl"))
+
+@login_required
+def purchase_history(request):
+    orders = request.user.orders.filter(
+        # status="paid"
+        status='created'
+    )
+
+    return render(
+        request,
+        'marketplace/purchase_history.html',
+        {
+            "orders": orders
+        }
+    )
+
+
+@login_required
+def sales_history(request):
+    sales = OrderItem.objects.filter(
+        seller=request.user,
+        # status="paid"
+        status='created'
+    )
+
+    return render(
+        request,
+        'marketplace/sales_history.html',
+        {
+            "sales": sales
+        }
+    )

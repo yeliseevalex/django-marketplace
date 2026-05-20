@@ -138,3 +138,5 @@ CURRENCIES = {
     }
 
 MONO_API_KEY = "https://api.monobank.ua/bank/currency"
+
+MONO_TOKEN = ""
